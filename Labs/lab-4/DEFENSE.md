@@ -28,4 +28,4 @@
 
 ## Здача
 
-[Рендер процесу](diagram.png)
+[GitHub PR №4](https://github.com/kirgafan/KPI_labs/pull/4) · [Рендер процесу](diagram.png)
