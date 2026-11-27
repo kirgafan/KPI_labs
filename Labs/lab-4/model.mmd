@@ -1,0 +1,13 @@
+stateDiagram-v2
+    state "Перевірка сесії, форми й дат" as Input
+    state "Перевірка доступності всіх предметів" as Availability
+    state "Запис броні з погодженими тарифами" as Record
+    state "Форма показує результат" as Reply
+    [*] --> Input: confirmRental() / submitRental(request)
+    Input --> Reply: [вхід відхилено] / rejected(code)
+    Input --> Availability: [вхід валідний] / beginBooking(itemIds)
+    Availability --> Reply: [предмет недоступний] / rollback(tx), ITEM_UNAVAILABLE
+    Availability --> Record: [усі предмети доступні]
+    Record --> Reply: [commit підтверджено] / reserved
+    Record --> Reply: [підтверджено збій] / rollback(tx), BOOKING_FAILED
+    Reply --> [*]
