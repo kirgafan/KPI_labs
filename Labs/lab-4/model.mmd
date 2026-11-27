@@ -1,13 +1,80 @@
+---
+config:
+  layout: elk
+  look: classic
+  theme: base
+  fontFamily: 'Arial, sans-serif'
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: 15px
+    primaryColor: '#edf4fa'
+    primaryTextColor: '#172b40'
+    primaryBorderColor: '#597390'
+    lineColor: '#405674'
+    edgeLabelBackground: '#ffffff'
+  state:
+    useMaxWidth: false
+    rankSpacing: 23
+    nodeSpacing: 34
+    padding: 9
+---
 stateDiagram-v2
-    state "Перевірка сесії, форми й дат" as Input
-    state "Перевірка доступності всіх предметів" as Availability
-    state "Запис броні з погодженими тарифами" as Record
-    state "Форма показує результат" as Reply
-    [*] --> Input: confirmRental() / submitRental(request)
-    Input --> Reply: [вхід відхилено] / rejected(code)
-    Input --> Availability: [вхід валідний] / beginBooking(itemIds)
-    Availability --> Reply: [предмет недоступний] / rollback(tx), ITEM_UNAVAILABLE
-    Availability --> Record: [усі предмети доступні]
-    Record --> Reply: [commit підтверджено] / reserved
-    Record --> Reply: [підтверджено збій] / rollback(tx), BOOKING_FAILED
+    direction TB
+    accTitle: Спроба бронювання спорядження
+    accDescr: Один предмет перевіряється напряму. Для кількох предметів система чекає дві оцінки. Якщо результат commit ще невідомий після звірки, форма показує проміжну відповідь.
+
+    state "Форма чекає підтвердження" as Waiting
+    state "Перевірка сесії, форми й дат" as Validate
+
+    state "Блокування й читання доступності" as Read
+    state Split <<fork>>
+    state "Оцінка першого предмета" as First
+    state "Оцінка решти предметів" as Rest
+    state Join <<join>>
+    state Availability <<choice>>
+    state "Звірка тарифів" as Rates
+    state "Запис броні й позицій" as Write
+    state "Очікування відповіді на commit" as Commit
+    state "Відкат, якщо tx відкрито" as Rollback
+    state "Звірка броні за ID та власником" as Resolve
+    state "Проміжна відповідь клієнту" as Pending
+    state "Остаточна відповідь клієнту" as Reply
+
+    [*] --> Waiting
+    Waiting --> Validate: confirmRental() / submitRental(request)
+    Validate --> Read: [вхід валідний] / beginBooking(itemIds)
+    Validate --> Reply: [помилка входу] / rejected(code)
+
+    Read --> Availability: [дані готові, один предмет у запиті] / evaluateItem()
+    Read --> Split: [дані готові, кілька предметів у запиті]
+    Read --> Rollback: [пункт відсутній] / INVALID_POINT
+    Read --> Rollback: [збій сховища] / BOOKING_FAILED
+    Split --> First
+    Split --> Rest
+    First --> Join
+    Rest --> Join
+    Join --> Availability
+    Availability --> Rates: [усі доступні]
+    Availability --> Rollback: [є недоступний] / ITEM_UNAVAILABLE
+
+    Rates --> Write: [тарифи збігаються]
+    Rates --> Rollback: [тариф змінився] / PRICE_CHANGED
+    Rates --> Rollback: [збій читання тарифів] / BOOKING_FAILED
+    Write --> Commit: [усі записи готові] / commit(tx)
+    Write --> Rollback: [збій запису] / BOOKING_FAILED
+
+    Commit --> Reply: [фіксацію підтверджено] / bookingResult з reserved
+    Commit --> Rollback: [збій фіксації підтверджено] / BOOKING_FAILED
+    Commit --> Resolve: [результат commit невідомий] / resolveCommit()
+    Rollback --> Reply: / передати формі код відмови
+
+    Resolve --> Reply: [бронь знайдено] / bookingResult з reserved
+    Resolve --> Reply: [tx завершено без запису] / bookingResult з BOOKING_FAILED
+    Resolve --> Pending: [результат ще невідомий] / bookingResult з BOOKING_PENDING і rentalId
+    Pending --> [*]: / showPending(BOOKING_PENDING, rentalId)
     Reply --> [*]
+
+    classDef message fill:#e3f0ff,stroke:#315f91,color:#152d48
+    classDef uncertain fill:#fff2ce,stroke:#977013,color:#4b3607
+    class Waiting,Reply message
+    class Resolve,Pending uncertain
