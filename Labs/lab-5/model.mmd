@@ -1,24 +1,47 @@
+---
+title: Компонентна модель прокату «Споряджай»
+config:
+  layout: elk
+  theme: base
+  fontFamily: 'Arial, sans-serif'
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: 15px
+    lineColor: '#455769'
+    edgeLabelBackground: '#ffffff'
+  flowchart:
+    curve: linear
+    nodeSpacing: 28
+    rankSpacing: 32
+    wrappingWidth: 220
+---
 flowchart TB
-    subgraph Sporadzhai[«Споряджай»]
-        UI["«component» Web UI"]
-        Api["«component» API"]
-        Catalog["«component» CatalogService"]
-        Rental["«component» RentalService"]
-        Availability["«component» AvailabilityService"]
-        Adapter["«component» WorkshopAdapter"]
-        Data["«component» Data Access"]
-        Db[(Реляційна БД)]
+    accTitle: Компонентна модель прокату Споряджай
+    accDescr: Суцільною лінією я з'єднав інтерфейс із компонентом, який його надає. Пунктир веде від компонента до потрібного йому інтерфейсу. API перевіряє роль для дій пункту та ключ майстерні для результату ремонту.
 
-        AppAPI([IAppAPI])
-        CatalogPort([ICatalog])
-        RentalPort([IRental])
-        AvailabilityPort([IAvailability])
-        WorkshopPort([IWorkshop])
-        Storage([IDataAccess])
-        Sql([IRelationalDB])
+    subgraph System[Межа системи «Споряджай»]
+        UI["«component»<br/>Web UI<br/>Каталог, оренда й робота пункту"]:::entry
+        AppAPI([IAppAPI]):::port
+        Api["«component»<br/>API<br/>Доступ працівників і майстерні"]:::entry
+        Result([IWorkshopResult]):::port
 
-        UI -.-> AppAPI
-        AppAPI --- Api
+        CatalogPort([ICatalog]):::port
+        RentalPort([IRental]):::port
+        WorkshopPort([IWorkshop]):::port
+        Catalog["«component» CatalogService"]:::service
+        Rental["«component»<br/>RentalService<br/>Видача й повернення у своєму пункті"]:::service
+        Adapter["«component»<br/>WorkshopAdapter<br/>Перевіряє броні й ID передачі"]:::service
+        AvailabilityPort([IAvailability]):::port
+        Availability["«component» AvailabilityService"]:::service
+
+        Storage([IDataAccess]):::port
+        Data["«component»<br/>Data Access<br/>Спільне блокування предмета"]:::storage
+        Sql([IRelationalDB]):::port
+        Db[(Реляційна БД)]:::storage
+
+        UI -. потребує .-> AppAPI
+        AppAPI ---|надає| Api
+        Result --- Api
         Api -.-> CatalogPort
         Api -.-> RentalPort
         Api -.-> WorkshopPort
@@ -28,15 +51,23 @@ flowchart TB
         Rental -.-> AvailabilityPort
         AvailabilityPort --- Availability
         Catalog -.-> Storage
-        Rental -. reserve .-> Storage
-        Availability -. readAvailability .-> Storage
+        Rental -.-> Storage
+        Availability -.-> Storage
         Adapter -.-> Storage
         Storage --- Data
         Data -.-> Sql
         Sql --- Db
     end
 
-    Workshop["«component» WorkshopService"]
-    Dispatch([IWorkshopDispatch])
-    Adapter -.-> Dispatch
+    Workshop["«component»<br/>WorkshopService<br/>Зовнішня майстерня"]:::external
+    Dispatch([IWorkshopDispatch]):::port
+    Adapter -. repairId .-> Dispatch
     Dispatch --- Workshop
+    Workshop -. ключ майстерні .-> Result
+
+    classDef entry fill:#e8f0fa,stroke:#527aa6,color:#142c46
+    classDef service fill:#ffffff,stroke:#6984a0,color:#172d43
+    classDef storage fill:#e7f3ee,stroke:#528170,color:#143b31
+    classDef external fill:#fff1e1,stroke:#a36c36,color:#533114
+    classDef port fill:#ffffff,stroke:#7e8fa4,color:#162d45
+    style System fill:#f4f7fb,stroke:#4a6582,stroke-width:2px,color:#142c46
