@@ -1,0 +1,42 @@
+flowchart TB
+    subgraph Sporadzhai[«Споряджай»]
+        UI["«component» Web UI"]
+        Api["«component» API"]
+        Catalog["«component» CatalogService"]
+        Rental["«component» RentalService"]
+        Availability["«component» AvailabilityService"]
+        Adapter["«component» WorkshopAdapter"]
+        Data["«component» Data Access"]
+        Db[(Реляційна БД)]
+
+        AppAPI([IAppAPI])
+        CatalogPort([ICatalog])
+        RentalPort([IRental])
+        AvailabilityPort([IAvailability])
+        WorkshopPort([IWorkshop])
+        Storage([IDataAccess])
+        Sql([IRelationalDB])
+
+        UI -.-> AppAPI
+        AppAPI --- Api
+        Api -.-> CatalogPort
+        Api -.-> RentalPort
+        Api -.-> WorkshopPort
+        CatalogPort --- Catalog
+        RentalPort --- Rental
+        WorkshopPort --- Adapter
+        Rental -.-> AvailabilityPort
+        AvailabilityPort --- Availability
+        Catalog -.-> Storage
+        Rental -. reserve .-> Storage
+        Availability -. readAvailability .-> Storage
+        Adapter -.-> Storage
+        Storage --- Data
+        Data -.-> Sql
+        Sql --- Db
+    end
+
+    Workshop["«component» WorkshopService"]
+    Dispatch([IWorkshopDispatch])
+    Adapter -.-> Dispatch
+    Dispatch --- Workshop
