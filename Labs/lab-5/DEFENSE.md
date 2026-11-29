@@ -28,4 +28,4 @@
 
 ## 5. Здача
 
-Після публікації додам посилання на GitHub PR і коміти з виправленнями.
+[GitHub PR №5](https://github.com/kirgafan/KPI_labs/pull/5)
