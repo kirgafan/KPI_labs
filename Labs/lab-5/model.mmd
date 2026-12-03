@@ -1,7 +1,6 @@
 ---
 title: Компонентна модель прокату «Споряджай»
 config:
-  layout: elk
   theme: base
   fontFamily: 'Arial, sans-serif'
   themeVariables:
@@ -17,7 +16,7 @@ config:
 ---
 flowchart TB
     accTitle: Компонентна модель прокату Споряджай
-    accDescr: Суцільною лінією я з'єднав інтерфейс із компонентом, який його надає. Пунктир веде від компонента до потрібного йому інтерфейсу. API перевіряє роль для дій пункту та ключ майстерні для результату ремонту.
+    accDescr: Суцільною лінією я з'єднав інтерфейс із компонентом, який його надає. Пунктир веде від компонента до потрібного йому інтерфейсу або до прямої залежності. Зовнішні зв'язки йдуть через порти: HTTP між Web UI і API та HTTPS для майстерні.
 
     subgraph System[Межа системи «Споряджай»]
         UI["«component»<br/>Web UI<br/>Каталог, оренда й робота пункту"]:::entry
@@ -34,12 +33,10 @@ flowchart TB
         AvailabilityPort([IAvailability]):::port
         Availability["«component» AvailabilityService"]:::service
 
-        Storage([IDataAccess]):::port
         Data["«component»<br/>Data Access<br/>Спільне блокування предмета"]:::storage
-        Sql([IRelationalDB]):::port
         Db[(Реляційна БД)]:::storage
 
-        UI -. потребує .-> AppAPI
+        UI -. HTTP .-> AppAPI
         AppAPI ---|надає| Api
         Result --- Api
         Api -.-> CatalogPort
@@ -50,20 +47,18 @@ flowchart TB
         WorkshopPort --- Adapter
         Rental -.-> AvailabilityPort
         AvailabilityPort --- Availability
-        Catalog -.-> Storage
-        Rental -.-> Storage
-        Availability -.-> Storage
-        Adapter -.-> Storage
-        Storage --- Data
-        Data -.-> Sql
-        Sql --- Db
+        Catalog -.-> Data
+        Rental -.-> Data
+        Availability -.-> Data
+        Adapter -.-> Data
+        Data -.-> Db
     end
 
     Workshop["«component»<br/>WorkshopService<br/>Зовнішня майстерня"]:::external
     Dispatch([IWorkshopDispatch]):::port
-    Adapter -. repairId .-> Dispatch
+    Adapter -. HTTPS .-> Dispatch
     Dispatch --- Workshop
-    Workshop -. ключ майстерні .-> Result
+    Workshop -. HTTPS, ключ майстерні .-> Result
 
     classDef entry fill:#e8f0fa,stroke:#527aa6,color:#142c46
     classDef service fill:#ffffff,stroke:#6984a0,color:#172d43
