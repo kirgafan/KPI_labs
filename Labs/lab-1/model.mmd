@@ -6,6 +6,8 @@ erDiagram
     Rental ||..|{ RentalLine : "містить"
     EquipmentItem ||..o{ RentalLine : "орендується"
     EquipmentType }o..|{ Tag : "має теги"
+    PickupPoint |o..o{ EquipmentItem : "зберігає (R7)"
+    PickupPoint ||..o{ PickupClerk : "працює у (R8)"
 
     Customer {
         UUID id PK
@@ -29,6 +31,9 @@ erDiagram
         UUID equipment_type_id FK
         string inventory_code UK
         string status
+        UUID current_pickup_point_id FK "nullable, поточний пункт"
+        UUID repair_id UK "nullable, відкрита передача в ремонт"
+        UUID repair_pickup_point_id FK "nullable, пункт передачі"
     }
     Tag {
         UUID id PK
@@ -48,4 +53,9 @@ erDiagram
         UUID equipment_item_id FK
         decimal daily_rate_at_booking
         timestamp returned_at "nullable"
+    }
+    PickupClerk {
+        UUID id PK
+        string full_name
+        UUID pickup_point_id FK
     }
