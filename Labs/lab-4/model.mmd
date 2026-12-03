@@ -1,6 +1,5 @@
 ---
 config:
-  layout: elk
   look: classic
   theme: base
   fontFamily: 'Arial, sans-serif'
@@ -21,24 +20,24 @@ config:
 stateDiagram-v2
     direction TB
     accTitle: Спроба бронювання спорядження
-    accDescr: Один предмет перевіряється напряму. Для кількох предметів система чекає дві оцінки. Якщо результат commit ще невідомий після звірки, форма показує проміжну відповідь.
+    accDescr: Один предмет перевіряється напряму. Для кількох предметів система чекає дві оцінки. Якщо підтвердження commit не надходить за 2 секунди, форма показує проміжну відповідь.
 
     state "Форма чекає підтвердження" as Waiting
-    state "Перевірка сесії, форми й дат" as Validate
+    state "Вхід перевіряється" as Validate
 
-    state "Блокування й читання доступності" as Read
+    state "Доступність читається під блокуванням" as Read
     state Split <<fork>>
-    state "Оцінка першого предмета" as First
-    state "Оцінка решти предметів" as Rest
+    state "Оцінюється перший предмет" as First
+    state "Оцінюється решта предметів" as Rest
     state Join <<join>>
     state Availability <<choice>>
-    state "Звірка тарифів" as Rates
-    state "Запис броні й позицій" as Write
+    state "Тарифи звіряються" as Rates
+    state "Бронь записується" as Write
     state "Очікування відповіді на commit" as Commit
-    state "Відкат, якщо tx відкрито" as Rollback
-    state "Звірка броні за ID та власником" as Resolve
-    state "Проміжна відповідь клієнту" as Pending
-    state "Остаточна відповідь клієнту" as Reply
+    state "Транзакція відкочується" as Rollback
+    state "Результат звіряється за ID та власником" as Resolve
+    state "Форма з проміжною відповіддю" as Pending
+    state "Форма з відповіддю клієнту" as Reply
 
     [*] --> Waiting
     Waiting --> Validate: confirmRental() / submitRental(request)
@@ -65,7 +64,7 @@ stateDiagram-v2
 
     Commit --> Reply: [фіксацію підтверджено] / bookingResult з reserved
     Commit --> Rollback: [збій фіксації підтверджено] / BOOKING_FAILED
-    Commit --> Resolve: [результат commit невідомий] / resolveCommit()
+    Commit --> Resolve: after(2 s) / resolveCommit()
     Rollback --> Reply: / передати формі код відмови
 
     Resolve --> Reply: [бронь знайдено] / bookingResult з reserved
