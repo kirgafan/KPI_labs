@@ -1,0 +1,88 @@
+@startuml diagram
+top to bottom direction
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor #182A3A
+skinparam ArrowColor #40576B
+skinparam ArrowFontColor #182A3A
+skinparam nodesep 55
+skinparam ranksep 36
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #597389
+}
+skinparam rectangle {
+  BackgroundColor #F4F8FC
+  BorderColor #597389
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor #40576B
+  FontSize 12
+}
+skinparam database {
+  BackgroundColor #EAF5EE
+  BorderColor #527663
+}
+
+rectangle "Споряджай" as System {
+  component "Web UI" as Ui #E7F1FB {
+    portout "HTTP" as UiHttp
+  }
+  component "API" as Api #E7F1FB {
+    portin "HTTP" as ApiHttp
+    portin "HTTPS" as ApiRepair
+  }
+
+  component "CatalogService" as Catalog
+  component "RentalService" as Rental
+  component "WorkshopAdapter" as Adapter {
+    portout "HTTPS" as AdapterRepair
+  }
+  component "AvailabilityService" as Availability
+
+  component "Data Access" as Data #EAF5EE
+  database "Реляційна БД" as Db
+
+  interface "IAppAPI" as AppAPI
+  interface "ICatalog" as ICatalog
+  interface "IRental" as IRental
+  interface "IWorkshop" as IWorkshop
+  interface "IAvailability" as IAvailability
+  interface "IWorkshopResult" as IWorkshopResult
+
+  UiHttp -down-( AppAPI
+  AppAPI -down- ApiHttp
+
+  Api -down-( ICatalog
+  ICatalog -down- Catalog
+  Api -down-( IRental
+  IRental -down- Rental
+  Api -down-( IWorkshop
+  IWorkshop -down- Adapter
+
+  Rental -down-( IAvailability
+  IAvailability -down- Availability
+
+  Catalog .down.> Data
+  Rental .down.> Data
+  Availability .down.> Data
+  Adapter .down.> Data
+  Data .down.> Db
+
+  IWorkshopResult -left- ApiRepair
+}
+
+component "WorkshopService\nЗовнішня майстерня" as Workshop #FFF2E5
+interface "IWorkshopDispatch" as IWorkshopDispatch
+
+AdapterRepair -right-( IWorkshopDispatch
+IWorkshopDispatch -right-- Workshop
+Workshop -left-( IWorkshopResult : ключ майстерні
+
+legend bottom
+  Коло - provided    Півколо - required    Квадрат - порт    Пунктир - пряма залежність
+endlegend
+@enduml
