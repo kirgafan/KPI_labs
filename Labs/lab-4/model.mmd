@@ -1,0 +1,79 @@
+---
+config:
+  look: classic
+  theme: base
+  fontFamily: 'Arial, sans-serif'
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: 15px
+    primaryColor: '#edf4fa'
+    primaryTextColor: '#172b40'
+    primaryBorderColor: '#597390'
+    lineColor: '#405674'
+    edgeLabelBackground: '#ffffff'
+  state:
+    useMaxWidth: false
+    rankSpacing: 23
+    nodeSpacing: 34
+    padding: 9
+---
+stateDiagram-v2
+    direction TB
+    accTitle: Спроба бронювання спорядження
+    accDescr: Один предмет перевіряється напряму. Для кількох предметів система чекає дві оцінки. Якщо підтвердження commit не надходить за 2 секунди, форма показує проміжну відповідь.
+
+    state "Форма чекає підтвердження" as Waiting
+    state "Вхід перевіряється" as Validate
+
+    state "Доступність читається під блокуванням" as Read
+    state Split <<fork>>
+    state "Оцінюється перший предмет" as First
+    state "Оцінюється решта предметів" as Rest
+    state Join <<join>>
+    state Availability <<choice>>
+    state "Тарифи звіряються" as Rates
+    state "Бронь записується" as Write
+    state "Очікування відповіді на commit" as Commit
+    state "Транзакція відкочується" as Rollback
+    state "Результат звіряється за ID та власником" as Resolve
+    state "Форма з проміжною відповіддю" as Pending
+    state "Форма з відповіддю клієнту" as Reply
+
+    [*] --> Waiting
+    Waiting --> Validate: confirmRental() / submitRental(request)
+    Validate --> Read: [вхід валідний] / beginBooking(itemIds)
+    Validate --> Reply: [помилка входу] / rejected(code)
+
+    Read --> Availability: [дані готові, один предмет у запиті] / evaluateItem()
+    Read --> Split: [дані готові, кілька предметів у запиті]
+    Read --> Rollback: [пункт відсутній] / INVALID_POINT
+    Read --> Rollback: [збій сховища] / BOOKING_FAILED
+    Split --> First
+    Split --> Rest
+    First --> Join
+    Rest --> Join
+    Join --> Availability
+    Availability --> Rates: [усі доступні]
+    Availability --> Rollback: [є недоступний] / ITEM_UNAVAILABLE
+
+    Rates --> Write: [тарифи збігаються]
+    Rates --> Rollback: [тариф змінився] / PRICE_CHANGED
+    Rates --> Rollback: [збій читання тарифів] / BOOKING_FAILED
+    Write --> Commit: [усі записи готові] / commit(tx)
+    Write --> Rollback: [збій запису] / BOOKING_FAILED
+
+    Commit --> Reply: [фіксацію підтверджено] / bookingResult з reserved
+    Commit --> Rollback: [збій фіксації підтверджено] / BOOKING_FAILED
+    Commit --> Resolve: after(2 s) / resolveCommit()
+    Rollback --> Reply: / передати формі код відмови
+
+    Resolve --> Reply: [бронь знайдено] / bookingResult з reserved
+    Resolve --> Reply: [tx завершено без запису] / bookingResult з BOOKING_FAILED
+    Resolve --> Pending: [результат ще невідомий] / bookingResult з BOOKING_PENDING і rentalId
+    Pending --> [*]: / showPending(BOOKING_PENDING, rentalId)
+    Reply --> [*]
+
+    classDef message fill:#e3f0ff,stroke:#315f91,color:#152d48
+    classDef uncertain fill:#fff2ce,stroke:#977013,color:#4b3607
+    class Waiting,Reply message
+    class Resolve,Pending uncertain
