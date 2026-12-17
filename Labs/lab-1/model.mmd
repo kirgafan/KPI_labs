@@ -7,6 +7,7 @@ erDiagram
     EquipmentItem ||..o{ RentalLine : "орендується"
     EquipmentType }o..|{ Tag : "має теги"
     PickupPoint |o..o{ EquipmentItem : "зберігає (R7)"
+    PickupPoint |o..o{ EquipmentItem : "пункт передачі в ремонт (repair_pickup_point_id)"
     PickupPoint ||..o{ PickupClerk : "працює у (R8)"
 
     Customer {

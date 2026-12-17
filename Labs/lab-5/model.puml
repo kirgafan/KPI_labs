@@ -43,8 +43,12 @@ rectangle "Споряджай" as System {
   }
   component "AvailabilityService" as Availability
 
-  component "Data Access" as Data #EAF5EE
-  database "Реляційна БД" as Db
+  component "Data Access" as Data #EAF5EE {
+    portout "SQL" as DataSql
+  }
+  database "Реляційна БД" as Db {
+    portin "SQL" as DbSql
+  }
 
   interface "IAppAPI" as AppAPI
   interface "ICatalog" as ICatalog
@@ -70,12 +74,12 @@ rectangle "Споряджай" as System {
   Rental .down.> Data
   Availability .down.> Data
   Adapter .down.> Data
-  Data .down.> Db
+  DataSql -down- DbSql
 
   IWorkshopResult -left- ApiRepair
 }
 
-component "WorkshopService\nЗовнішня майстерня" as Workshop #FFF2E5
+component "WorkshopService\nЗовнішня майстерня" <<external>> as Workshop #FFF2E5
 interface "IWorkshopDispatch" as IWorkshopDispatch
 
 AdapterRepair -right-( IWorkshopDispatch

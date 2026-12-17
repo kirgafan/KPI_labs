@@ -24,7 +24,7 @@ status: accepted
 
 ## Рішення
 
-Обраний варіант - шари в одному бекенді зі спільним Data Access. Верхній шар приймає виклики: Web UI звертається до API через HTTP-порт. Середній шар - сервіси `CatalogService`, `RentalService`, `AvailabilityService` і `WorkshopAdapter`; API викликає їх через інтерфейси `ICatalog`, `IRental` і `IWorkshop`, а `RentalService` - через `IAvailability`. Нижній шар - Data Access і реляційна БД: залежність сервісів від Data Access і Data Access від БД пряма, без окремого інтерфейса, бо постачаль тут не змінюють.
+Обраний варіант - шари в одному бекенді зі спільним Data Access. Верхній шар приймає виклики: Web UI звертається до API через HTTP-порт. Середній шар - сервіси `CatalogService`, `RentalService`, `AvailabilityService` і `WorkshopAdapter`; API викликає їх через інтерфейси `ICatalog`, `IRental` і `IWorkshop`, а `RentalService` - через `IAvailability`. Нижній шар - Data Access і реляційна БД: залежність сервісів від Data Access пряма, без окремого інтерфейса, бо постачальника тут не змінюють, а Data Access з'єднується з БД через порт SQL, бо БД працює окремим процесом.
 
 Так Data Access може відкрити одну транзакцію `READ COMMITTED` і заблокувати предмети до читання доступності. Для кількох предметів обидві гілки перевіряють дані цього читання. Звірка тарифів і запис ідуть у тій самій транзакції до `commit` або `rollback`. [Модель](../model.puml) · [Контракти](../audit.md#інтерфейси-і-залежності)
 

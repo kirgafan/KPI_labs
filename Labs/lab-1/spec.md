@@ -17,7 +17,7 @@ PK - ключ запису; FK - посилання; UK - унікальне з�
 | Rental - оренда | id (UUID, PK); customer_id (UUID, FK); pickup_point_id (UUID, FK); starts_at (timestamp); due_at (timestamp); status (string) |
 | RentalLine - позиція оренди | id (UUID, PK); rental_id (UUID, FK); equipment_item_id (UUID, FK); daily_rate_at_booking (decimal); returned_at (timestamp, nullable) |
 
-Rental.status: reserved, active, closed, cancelled. EquipmentItem.status: ready, maintenance, retired - стан експлуатації. Ціни - грн; лише returned_at і current_pickup_point_id можуть бути порожніми.
+Rental.status: reserved, active, closed, cancelled. EquipmentItem.status: ready, maintenance, retired - стан експлуатації. Ціни - грн; лише returned_at, current_pickup_point_id, repair_id і repair_pickup_point_id можуть бути порожніми.
 
 Поточний пункт предмета - це місце, де він фізично перебуває. У предмета є 0 або 1 поточний пункт, у пункту - 0 або більше предметів. Предмет із порожнім полем недоступний для бронювання в жодному пункті. Видача, повернення й передача в ремонт змінюють поле під тим самим блокуванням, що й бронювання. Потреба в цьому полі виникла в завданні 3, коли перевірка доступності почала звірятися з фактичним місцем предмета; в ER я вніс його окремим комітом.
 
